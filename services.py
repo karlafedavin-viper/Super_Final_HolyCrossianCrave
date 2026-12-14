@@ -11,6 +11,7 @@ from datetime import datetime
 import uuid
 
 from db import get_db
+from helpers import PHILIPPINE_TZ
 
 VALID_TRANSITIONS = {
     "PENDING": {"PREPARING", "CANCELLED"},
@@ -115,7 +116,7 @@ def place_order(student_id, cart):
             (temp_number, student_id, stall_id, total),
         )
         order_id = cursor.lastrowid
-        order_number = f"CE-{datetime.now():%Y%m%d}-{order_id:04d}"
+        order_number = f"CE-{datetime.now(PHILIPPINE_TZ):%Y%m%d}-{order_id:04d}"
         db.execute(
             "UPDATE orders SET order_number = ? WHERE id = ?",
             (order_number, order_id),

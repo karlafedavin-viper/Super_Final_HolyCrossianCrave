@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from functools import wraps
 from pathlib import Path
 import uuid
@@ -13,6 +13,11 @@ from werkzeug.utils import secure_filename
 from db import get_db
 
 IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "webp", "gif"}
+
+# Store timestamps in UTC (SQLite's CURRENT_TIMESTAMP default) and display them in
+# Philippine Standard Time (UTC+8). The Philippines has no daylight saving time, so a
+# fixed offset is correct and does not depend on the server having tzdata installed.
+PHILIPPINE_TZ = timezone(timedelta(hours=8))
 
 
 def save_image(file_storage, folder, prefix):
@@ -155,11 +160,12 @@ def pretty_datetime(value, include_time=True):
         parsed = datetime.fromisoformat(str(value).replace("Z", ""))
     except ValueError:
         return str(value)
-    # SQLite CURRENT_TIMESTAMP stores UTC without an offset. Display it in the
-    # server's local timezone so demo timestamps match the canteen's clock.
+    # SQLite CURRENT_TIMESTAMP stores UTC without an offset. Display it in
+    # Philippine Standard Time so timestamps match the canteen's clock even when the
+    # server (e.g. Render) runs in UTC.
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
-    parsed = parsed.astimezone()
+    parsed = parsed.astimezone(PHILIPPINE_TZ)
     if include_time:
         return parsed.strftime("%b %d, %Y · %I:%M %p")
     return parsed.strftime("%b %d, %Y")
